@@ -11,12 +11,14 @@ import (
 	v019 "github.com/sedaprotocol/seda-chain/app/upgrades/mainnet/v0.1.9"
 	v1 "github.com/sedaprotocol/seda-chain/app/upgrades/mainnet/v1"
 	v108 "github.com/sedaprotocol/seda-chain/app/upgrades/mainnet/v1.0.8"
+	v109 "github.com/sedaprotocol/seda-chain/app/upgrades/mainnet/v1.0.9"
 	v1rc4 "github.com/sedaprotocol/seda-chain/app/upgrades/testnet/v1.0.0-rc.4"
 	v1rc6 "github.com/sedaprotocol/seda-chain/app/upgrades/testnet/v1.0.0-rc.6"
 )
 
 // Upgrades is a list of currently supported upgrades.
 var Upgrades = []upgrades.Upgrade{
+	v109.Upgrade,
 	v108.Upgrade,
 	upgrades.NewDefaultUpgrade("v1.0.3"),
 	v1rc4.Upgrade,
