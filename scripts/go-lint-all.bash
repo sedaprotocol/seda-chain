@@ -5,12 +5,22 @@ set -e -o pipefail
 REPO_ROOT="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )/.." &> /dev/null && pwd )"
 export REPO_ROOT
 
+run_golangci() {
+  # sonic v1.14.0, pulled in by interchaintest, has no Go 1.26+ map iterator types.
+  if [[ "$PWD" == "${REPO_ROOT}/interchaintest" || "$PWD" == "${REPO_ROOT}/interchaintest/"* ]]; then
+    GOTOOLCHAIN=go1.25.14 golangci-lint run ./... -c "${REPO_ROOT}/.golangci.yml" --tests=false "$@"
+  else
+    golangci-lint run ./... -c "${REPO_ROOT}/.golangci.yml" --tests=false "$@"
+  fi
+}
+export -f run_golangci
+
 lint_module() {
   local root="$1"
   shift
   cd "$(dirname "$root")" &&
     echo "linting $(grep "^module" go.mod) [$(date -Iseconds -u)]" &&
-    golangci-lint run ./... -c "${REPO_ROOT}/.golangci.yml" --tests=false --exclude-dirs="e2e" "$@"
+    run_golangci "$@"
 }
 export -f lint_module
 
@@ -31,7 +41,7 @@ else
   for f in $(dirname $(echo "$GIT_DIFF" | tr -d "'") | uniq); do
     echo "linting $f [$(date -Iseconds -u)]" &&
     cd $f &&
-    golangci-lint run ./... -c "${REPO_ROOT}/.golangci.yml" --tests=false --exclude-dirs="e2e" "$@" &&
+    run_golangci "$@" &&
     cd $REPO_ROOT
   done
 fi

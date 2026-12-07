@@ -20,13 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: 1.22.11
+          go-version: 1.25.14
           check-latest: true
-      - uses: golangci/golangci-lint-action@v6
+      - uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
-          args: --timeout 10m --tests=false --exclude-dirs="e2e"
-          skip-pkg-cache: true
+          version: v2.15.0
+          install-only: true
+      - name: Lint
+        run: ./scripts/go-lint-all.bash --timeout=10m
 
   protobuf:
     runs-on: ubuntu-latest
