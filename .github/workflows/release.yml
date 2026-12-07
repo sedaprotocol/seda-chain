@@ -79,6 +79,9 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           allowUpdates: true
+          # Create a draft, upload assets, then publish. Published immutable
+          # releases reject asset uploads.
+          immutableCreate: true
           generateReleaseNotes: true
           body: ${{ steps.changelog.outputs.clean_changelog }}
           artifacts: "checksum.txt,build/sedad-amd64,build/sedad-arm64"
