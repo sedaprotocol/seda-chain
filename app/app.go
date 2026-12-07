@@ -122,8 +122,6 @@ import (
 	sdkstakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
-	"github.com/sedaprotocol/seda-wasm-vm/tallyvm/v2"
-
 	appabci "github.com/sedaprotocol/seda-chain/app/abci"
 	"github.com/sedaprotocol/seda-chain/app/keepers"
 	appparams "github.com/sedaprotocol/seda-chain/app/params"
@@ -144,9 +142,6 @@ import (
 	"github.com/sedaprotocol/seda-chain/x/slashing"
 	"github.com/sedaprotocol/seda-chain/x/staking"
 	stakingkeeper "github.com/sedaprotocol/seda-chain/x/staking/keeper"
-	"github.com/sedaprotocol/seda-chain/x/tally"
-	tallykeeper "github.com/sedaprotocol/seda-chain/x/tally/keeper"
-	tallytypes "github.com/sedaprotocol/seda-chain/x/tally/types"
 	"github.com/sedaprotocol/seda-chain/x/vesting"
 	vestingtypes "github.com/sedaprotocol/seda-chain/x/vesting/types"
 	wasmstorage "github.com/sedaprotocol/seda-chain/x/wasm-storage"
@@ -190,7 +185,6 @@ var (
 		ica.AppModuleBasic{},
 		packetforward.AppModuleBasic{},
 		wasmstorage.AppModuleBasic{},
-		tally.AppModuleBasic{},
 		dataproxy.AppModuleBasic{},
 		batching.AppModuleBasic{},
 	)
@@ -224,7 +218,6 @@ func init() {
 	sdk.DefaultPowerReduction = sdkmath.NewIntFromBigInt(new(big.Int).Exp(big.NewInt(10), big.NewInt(appparams.SedaExponent), nil))
 
 	DefaultNodeHome = filepath.Join(userHomeDir, ".sedad")
-	tallyvm.TallyVmDir = filepath.Join(DefaultNodeHome, "tally-vm")
 }
 
 // App extends an ABCI application, but with most of its parameters exported.
@@ -313,7 +306,7 @@ func NewApp(
 		ibcexported.StoreKey, ibctransfertypes.StoreKey,
 		wasmtypes.StoreKey, icahosttypes.StoreKey, icacontrollertypes.StoreKey, packetforwardtypes.StoreKey,
 		wasmstoragetypes.StoreKey, dataproxytypes.StoreKey, pubkeytypes.StoreKey,
-		batchingtypes.StoreKey, tallytypes.StoreKey,
+		batchingtypes.StoreKey,
 	)
 
 	app := &App{
@@ -627,17 +620,6 @@ func NewApp(
 		authcodec.NewBech32Codec(sdk.GetConfig().GetBech32ValidatorAddrPrefix()),
 	)
 
-	app.TallyKeeper = tallykeeper.NewKeeper(
-		appCodec,
-		runtime.NewKVStoreService(keys[tallytypes.StoreKey]),
-		app.WasmStorageKeeper,
-		app.BatchingKeeper,
-		app.DataProxyKeeper,
-		app.WasmContractKeeper,
-		app.WasmKeeper,
-		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
-	)
-
 	// Create evidence router, add batching evidence route, seal it, and set it in the keeper.
 	evidenceRouter := evidencetypes.NewRouter()
 	evidenceRouter.AddRoute(batchingtypes.RouteBatchDoubleSign, batchingkeeper.NewBatchDoubleSignHandler(app.BatchingKeeper))
@@ -758,7 +740,6 @@ func NewApp(
 		ibctm.NewAppModule(tmLightClientModule),
 		packetforward.NewAppModule(app.PacketForwardKeeper, nil),
 		wasmstorage.NewAppModule(appCodec, app.WasmStorageKeeper),
-		tally.NewAppModule(appCodec, app.TallyKeeper),
 		dataproxy.NewAppModule(appCodec, app.DataProxyKeeper),
 		pubkey.NewAppModule(appCodec, app.PubKeyKeeper),
 		batching.NewAppModule(appCodec, app.BatchingKeeper),
@@ -814,7 +795,6 @@ func NewApp(
 		packetforwardtypes.ModuleName,
 		// custom modules
 		wasmstoragetypes.ModuleName,
-		tallytypes.ModuleName,
 		dataproxytypes.ModuleName,
 		pubkeytypes.ModuleName,
 		batchingtypes.ModuleName,
@@ -844,7 +824,6 @@ func NewApp(
 		packetforwardtypes.ModuleName,
 		// custom modules
 		wasmstoragetypes.ModuleName,
-		tallytypes.ModuleName,
 		dataproxytypes.ModuleName,
 		pubkeytypes.ModuleName,
 		batchingtypes.ModuleName,
@@ -881,7 +860,6 @@ func NewApp(
 		packetforwardtypes.ModuleName,
 		// custom modules (except pubkey)
 		wasmstoragetypes.ModuleName,
-		tallytypes.ModuleName,
 		dataproxytypes.ModuleName,
 		batchingtypes.ModuleName,
 	}
