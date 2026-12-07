@@ -271,7 +271,8 @@ $(STATIK):
 ##                                   Tests                                   ##
 ###############################################################################
 
-PACKAGES_UNIT=$(shell go list ./... | grep -v /e2e)
+# x/tally is not built. plugins/indexing and plugins/indexing/tally only import it and have no tests.
+PACKAGES_UNIT=$(shell go list ./... | grep -v -e /e2e -e /x/tally -e '/plugins/indexing$$' -e '/plugins/indexing/tally$$')
 PACKAGES_E2E=$(shell go list ./... | grep /e2e)
 
 TEST_PACKAGES=./...

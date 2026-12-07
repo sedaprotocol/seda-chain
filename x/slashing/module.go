@@ -13,9 +13,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/slashing/types"
 )
 
-var (
-	_ appmodule.AppModule = AppModule{}
-)
+var _ appmodule.AppModule = AppModule{}
 
 // ----------------------------------------------------------------------------
 // AppModule

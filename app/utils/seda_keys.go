@@ -39,6 +39,7 @@ const (
 func ReadSEDAKeyEncryptionKeyFromEnv() string {
 	keyFile := os.Getenv(SEDAKeyEncryptionKeyFile)
 	if keyFile != "" && cmtos.FileExists(keyFile) {
+		//nolint:gosec // G703: User supplied config path
 		keyBytes, err := os.ReadFile(keyFile)
 		if err == nil {
 			return string(keyBytes)

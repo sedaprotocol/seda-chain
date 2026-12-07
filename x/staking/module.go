@@ -26,9 +26,7 @@ import (
 	"github.com/sedaprotocol/seda-chain/x/staking/types"
 )
 
-var (
-	_ appmodule.AppModule = AppModule{}
-)
+var _ appmodule.AppModule = AppModule{}
 
 // ----------------------------------------------------------------------------
 // AppModuleBasic

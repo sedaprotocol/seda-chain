@@ -190,6 +190,7 @@ func (c *SEDAChain) Start(_ string, ctx context.Context, additionalGenesisWallet
 			zap.String("chain", exportGenesisChain),
 			zap.String("path", exportGenesis),
 		)
+		//nolint:gosec // G703: User supplied config path
 		_ = os.WriteFile(exportGenesis, genbz, 0o600)
 	}
 
@@ -293,7 +294,7 @@ func initValidatorGenTx(ctx context.Context, tn *cosmos.ChainNode, genesisAmount
 	// tn.lock.Lock()
 	// defer tn.lock.Unlock()
 
-	var command []string
+	command := make([]string, 0, 8)
 	command = append(command, "gentx", valKey, fmt.Sprintf("%s%s", genesisSelfDelegation.Amount.String(), genesisSelfDelegation.Denom),
 		"--keyring-backend", keyring.BackendTest,
 		"--chain-id", tn.Chain.Config().ChainID,
