@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -1229,6 +1230,12 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 
 	// Register node gRPC service for grpc-gateway.
 	nodeservice.RegisterGRPCGatewayRoutes(clientCtx, apiSvr.GRPCGatewayRouter)
+
+	// Register the app's own query service routes for grpc-gateway so that
+	// endpoints such as /seda-chain/pubkey/seda_signer are reachable over REST.
+	if err := RegisterQueryHandlerClient(context.Background(), apiSvr.GRPCGatewayRouter, NewQueryClient(clientCtx)); err != nil {
+		panic(err)
+	}
 
 	// Register grpc-gateway routes for all modules.
 	app.bmm.RegisterGRPCGatewayRoutes(clientCtx, apiSvr.GRPCGatewayRouter)
