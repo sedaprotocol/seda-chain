@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -346,15 +347,9 @@ func newApp(
 	}
 
 	homeDir := cast.ToString(appOpts.Get(sdkflags.FlagHome))
-	chainID := cast.ToString(appOpts.Get(sdkflags.FlagChainID))
-	if chainID == "" {
-		// fallback to genesis chain-id
-		appGenesis, err := genutiltypes.AppGenesisFromFile(filepath.Join(homeDir, "config", "genesis.json"))
-		if err != nil {
-			panic(err)
-		}
-
-		chainID = appGenesis.ChainID
+	chainID, err := resolveChainID(homeDir, cast.ToString(appOpts.Get(sdkflags.FlagChainID)), cast.ToString(appOpts.Get("genesis_file")))
+	if err != nil {
+		panic(err)
 	}
 
 	snapshotDir := filepath.Join(cast.ToString(appOpts.Get(sdkflags.FlagHome)), "data", "snapshots")
@@ -393,6 +388,27 @@ func newApp(
 		baseapp.SetIAVLDisableFastNode(cast.ToBool(appOpts.Get(server.FlagDisableIAVLFastNode))),
 		baseapp.SetChainID(chainID),
 	)
+}
+
+// resolveChainID reconciles the configured chain ID with the genesis file.
+func resolveChainID(homeDir, chainID, genesisFile string) (string, error) {
+	if genesisFile == "" {
+		genesisFile = filepath.Join("config", "genesis.json")
+	}
+	if !filepath.IsAbs(genesisFile) {
+		genesisFile = filepath.Join(homeDir, genesisFile)
+	}
+	genesis, err := genutiltypes.AppGenesisFromFile(genesisFile)
+	if err != nil {
+		if chainID != "" && errors.Is(err, os.ErrNotExist) {
+			return chainID, nil
+		}
+		return "", err
+	}
+	if chainID != "" && chainID != genesis.ChainID {
+		return "", fmt.Errorf("configured chain ID %q conflicts with genesis chain ID %q", chainID, genesis.ChainID)
+	}
+	return genesis.ChainID, nil
 }
 
 // appExport creates a new simapp (optionally at a given height)

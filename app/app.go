@@ -125,6 +125,7 @@ import (
 	appabci "github.com/sedaprotocol/seda-chain/app/abci"
 	"github.com/sedaprotocol/seda-chain/app/keepers"
 	appparams "github.com/sedaprotocol/seda-chain/app/params"
+	"github.com/sedaprotocol/seda-chain/app/recoverylock"
 	"github.com/sedaprotocol/seda-chain/app/utils"
 	// Used in cosmos-sdk when registering the route for swagger docs.
 	_ "github.com/sedaprotocol/seda-chain/client/docs/statik"
@@ -341,10 +342,16 @@ func NewApp(
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 
+	lock := recoverylock.New(
+		recoverylock.ConfigForChain(bApp.ChainID()), appCodec, app.AccountKeeper.AddressCodec(),
+		&app.DistrKeeper, &app.WasmKeeper, bApp.LastBlockHeight,
+	)
+	internalRouter := recoverylock.Router{Inner: app.MsgServiceRouter(), L: lock}
+
 	app.AuthzKeeper = authzkeeper.NewKeeper(
 		runtime.NewKVStoreService(keys[authzkeeper.StoreKey]),
 		appCodec,
-		app.MsgServiceRouter(),
+		internalRouter,
 		app.AccountKeeper,
 	)
 
@@ -356,6 +363,8 @@ func NewApp(
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		logger,
 	)
+
+	app.BankKeeper.AppendSendRestriction(lock.SendRestriction())
 
 	// optional: enable sign mode textual by overwriting the default tx config (after setting the bank keeper)
 	//nolint:gocritic
@@ -377,7 +386,7 @@ func NewApp(
 		appCodec,
 		runtime.NewKVStoreService(keys[stakingtypes.StoreKey]),
 		app.AccountKeeper,
-		app.BankKeeper,
+		recoverylock.StakingBank{BankKeeper: app.BankKeeper, L: lock},
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		authcodec.NewBech32Codec(sdk.GetConfig().GetBech32ValidatorAddrPrefix()),
 		authcodec.NewBech32Codec(sdk.GetConfig().GetBech32ConsensusAddrPrefix()),
@@ -437,7 +446,7 @@ func NewApp(
 	app.GroupKeeper = groupkeeper.NewKeeper(
 		keys[group.StoreKey],
 		appCodec,
-		app.MsgServiceRouter(),
+		internalRouter,
 		app.AccountKeeper,
 		groupConfig,
 	)
@@ -478,7 +487,7 @@ func NewApp(
 		nil,
 		app.IBCKeeper.ChannelKeeper,
 		app.IBCKeeper.ChannelKeeper,
-		app.MsgServiceRouter(),
+		internalRouter,
 		app.AccountKeeper,
 		app.BankKeeper,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
@@ -493,7 +502,7 @@ func NewApp(
 		app.IBCKeeper.ChannelKeeper,
 		app.IBCKeeper.ChannelKeeper,
 		app.AccountKeeper,
-		app.MsgServiceRouter(),
+		internalRouter,
 		app.GRPCQueryRouter(),
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
@@ -504,7 +513,7 @@ func NewApp(
 		nil,
 		app.IBCKeeper.ChannelKeeper,
 		app.IBCKeeper.ChannelKeeper,
-		app.MsgServiceRouter(),
+		internalRouter,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 
@@ -538,7 +547,7 @@ func NewApp(
 		app.IBCKeeper.ChannelKeeper,
 		app.IBCKeeper.ChannelKeeper,
 		app.TransferKeeper,
-		app.MsgServiceRouter(),
+		internalRouter,
 		app.GRPCQueryRouter(),
 		wasmDir,
 		nodeConfig,
@@ -556,7 +565,7 @@ func NewApp(
 		app.BankKeeper,
 		app.StakingKeeper,
 		app.DistrKeeper,
-		app.MsgServiceRouter(),
+		internalRouter,
 		govConfig,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
@@ -589,6 +598,8 @@ func NewApp(
 		app.StakingKeeper,
 		app.WasmContractKeeper,
 	)
+
+	lock.SetCoreRegistration(app.WasmStorageKeeper.CoreContractRegistry.Get)
 
 	app.PubKeyKeeper = pubkeykeeper.NewKeeper(
 		appCodec,
@@ -700,7 +711,7 @@ func NewApp(
 	// Register hooks after all modules have been initialized.
 	app.StakingKeeper.SetHooks(
 		stakingtypes.NewMultiStakingHooks(
-			// insert staking hooks receivers here
+			recoverylock.StakingHooks{L: lock, D: &app.DistrKeeper},
 			app.DistrKeeper.Hooks(),
 			app.SlashingKeeper.Hooks(),
 		),
@@ -866,7 +877,7 @@ func NewApp(
 	// Uncomment if you want to set a custom migration order here.
 	// app.mm.SetOrderMigrations(custom order)
 
-	app.configurator = module.NewConfigurator(app.appCodec, app.MsgServiceRouter(), app.GRPCQueryRouter())
+	app.configurator = module.NewConfigurator(app.appCodec, recoverylock.MsgServices{Inner: app.MsgServiceRouter(), L: lock}, app.GRPCQueryRouter())
 	err = app.mm.RegisterServices(app.configurator)
 	if err != nil {
 		panic(err)
@@ -898,7 +909,7 @@ func NewApp(
 					AccountKeeper:   app.AccountKeeper,
 					BankKeeper:      app.BankKeeper,
 					SignModeHandler: txConfig.SignModeHandler(),
-					FeegrantKeeper:  app.FeeGrantKeeper,
+					FeegrantKeeper:  recoverylock.FeeGrants{FeegrantKeeper: app.FeeGrantKeeper, L: lock},
 					SigGasConsumer:  ante.DefaultSigVerificationGasConsumer,
 				},
 				IBCKeeper:             app.IBCKeeper,
@@ -913,7 +924,7 @@ func NewApp(
 	if err != nil {
 		panic(fmt.Errorf("failed to create AnteHandler: %w", err))
 	}
-	app.SetAnteHandler(anteHandler)
+	app.SetAnteHandler(lock.WrapAnte(anteHandler))
 	app.SetInitChainer(app.InitChainer)
 	app.SetBeginBlocker(app.BeginBlocker)
 	app.SetEndBlocker(app.EndBlocker)
