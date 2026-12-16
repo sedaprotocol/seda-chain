@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         run: ./scripts/go-lint-all.bash --timeout=10m
 
+      - name: Lint recovery lock configuration
+        run: ./scripts/go-lint-all.bash --timeout=10m --build-tags=recoverylock_test
+
   protobuf:
     runs-on: ubuntu-latest
     steps:

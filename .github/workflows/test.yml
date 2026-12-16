@@ -28,6 +28,8 @@ jobs:
           cache-dependency-path: go.sum
       - name: Test & coverage report creation
         run: make test-unit-cover
+      - name: Test recovery lock configuration
+        run: go test -tags recoverylock_test ./app/recoverylock/... -run RecoveryLock
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
         with:

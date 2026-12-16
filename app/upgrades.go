@@ -18,6 +18,7 @@ import (
 
 // Upgrades is a list of currently supported upgrades.
 var Upgrades = []upgrades.Upgrade{
+	upgrades.NewDefaultUpgrade("v1.0.10"),
 	v109.Upgrade,
 	v108.Upgrade,
 	upgrades.NewDefaultUpgrade("v1.0.3"),

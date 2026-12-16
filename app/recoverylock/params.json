@@ -1,0 +1,12 @@
+{
+  "activation_height": "SET_BEFORE_TAG",
+  "expiry_time": "SET_BEFORE_TAG",
+  "recovery_address": "seda1ng0kmvd2rz7mzh9x6227n8mqc43whn587ae9vn",
+  "fee_payers": [
+    "seda1mhwea2pnk7td6pt44fwl2r8vx4nhm2dchltqc6",
+    "seda1m0rl5rjq8djmzm9heqzhwlxd8l7aj4v36w6qwq"
+  ],
+  "list_sha256": "0239af849472c2c7ae27ea993e3d4f8dad566ef64a929a881a459aa21e1d95e3",
+  "list_count": 28,
+  "test_values": false
+}
